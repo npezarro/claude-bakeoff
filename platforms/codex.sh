@@ -11,7 +11,10 @@ set -euo pipefail
 WORKSPACE_DIR="${1:?Usage: codex.sh <workspace_dir>}"
 PROMPT="${BAKE_PROMPT:?BAKE_PROMPT is required}"
 export CODEX_HOME="${BAKE_CODEX_HOME:-$HOME/.codex-alt}"
-MODEL="${BAKE_MODEL:-}"
+# BAKE_MODEL is shared with the Claude arm, so a claude-* id there is not ours to use.
+MODEL="${BAKE_CODEX_MODEL:-}"
+case "${BAKE_MODEL:-}" in ""|claude*|opus*|sonnet*|haiku*|fable*) ;; *) MODEL="${MODEL:-$BAKE_MODEL}" ;; esac
+EFFORT="${BAKE_CODEX_EFFORT:-}"
 
 # The recipe's CLAUDE.md is the instruction set under test; hold it constant across arms
 # so the bake measures the MODEL and not the prompt.
@@ -27,10 +30,11 @@ cd "$WORKSPACE_DIR"
 # stdin CLOSED: `codex exec` blocks on "Reading additional input from stdin..." when handed
 # a pipe that never delivers, and the run hangs until the timeout with no output.
 RAW="$(codex exec \
-  --sandbox read-only \
+  --sandbox "${BAKE_CODEX_SANDBOX:-read-only}" \
   --skip-git-repo-check \
   --json \
   ${MODEL:+-c model="\"$MODEL\""} \
+  ${EFFORT:+-c model_reasoning_effort="$EFFORT"} \
   "$FULL" < /dev/null 2>/dev/null)" || true
 
 # The answer is the LAST agent_message. Reasoning and tool events share item.completed,
