@@ -29,8 +29,11 @@ FULL="${SYSTEM:+$SYSTEM
 cd "$WORKSPACE_DIR"
 # stdin CLOSED: `codex exec` blocks on "Reading additional input from stdin..." when handed
 # a pipe that never delivers, and the run hangs until the timeout with no output.
+# approval_policy=never: Codex 0.174 exec honours the policy (default on-request), and a
+# bake arm runs unattended, so an approval request would stall it.
 RAW="$(codex exec \
   --sandbox "${BAKE_CODEX_SANDBOX:-read-only}" \
+  -c approval_policy='"never"' \
   --skip-git-repo-check \
   --json \
   ${MODEL:+-c model="\"$MODEL\""} \
