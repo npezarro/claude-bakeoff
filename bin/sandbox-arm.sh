@@ -21,8 +21,10 @@ UHOME="$(getent passwd "$U" | cut -d: -f6)"
 [ -n "$UHOME" ] && [ -x "$INNER" ] || { echo '{"is_error":true,"result":"sandbox not installed (run bin/sandbox-setup.sh)"}'; exit 1; }
 as mkdir -p "$UHOME/runs"
 R="$(as mktemp -d "$UHOME/runs/arm-XXXXXX")" || { echo '{"is_error":true,"result":"sandbox: mktemp failed"}'; exit 1; }
-as mkdir -p "$R/ws"
+as mkdir -p "$R/ws" "$R/cfg"
 tar -C "$WS" -cf - . | as tar -C "$R/ws" -xf -
+# The recipe as user-level instructions (bake-n.sh); the workspace keeps its own project CLAUDE.md.
+[ -n "${BAKE_USER_CLAUDE_MD:-}" ] && [ -f "$BAKE_USER_CLAUDE_MD" ] && as sh -c 'cat > "$1/cfg/CLAUDE.md"' _ "$R" < "$BAKE_USER_CLAUDE_MD"
 
 printf '%s' "${BAKE_PROMPT:?BAKE_PROMPT}" | as "$INNER" "$R" "${BAKE_MODEL:-}" "${BAKE_EFFORT:-}" "${BAKE_MAX_TURNS:-10}" "$DIS"
 rc=$?

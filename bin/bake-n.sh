@@ -93,7 +93,15 @@ run_arm() {
 
     mkdir -p "$work_dir"
     [ -d "$TASK_DIR/workspace" ] && cp -r "$TASK_DIR/workspace/." "$work_dir/"
-    [ -f "$env_dir/CLAUDE.md" ] && cp "$env_dir/CLAUDE.md" "$work_dir/CLAUDE.md"
+    # Sandboxed arms get the recipe as USER-level instructions ($CLAUDE_CONFIG_DIR/CLAUDE.md, like
+    # ~/.claude/CLAUDE.md) and keep the seed's own project CLAUDE.md, the way a real session in that
+    # repo loads both. Unsandboxed bakes keep the old behaviour (recipe replaces the workspace file).
+    local user_md=""
+    if [ "${BAKE_SANDBOX:-}" = 1 ] && [ -f "$env_dir/CLAUDE.md" ]; then
+        user_md="$arm_dir/user-CLAUDE.md"; cp "$env_dir/CLAUDE.md" "$user_md"
+    elif [ -f "$env_dir/CLAUDE.md" ]; then
+        cp "$env_dir/CLAUDE.md" "$work_dir/CLAUDE.md"
+    fi
 
     local env_model
     env_model="$(config_get claude_model "")"
@@ -117,6 +125,7 @@ run_arm() {
     BAKE_CLAUDE_BIN="$CLAUDE_BIN" \
     BAKE_MAX_TURNS="$MAX_TURNS" \
     BAKE_MODEL="$env_model" \
+    BAKE_USER_CLAUDE_MD="$user_md" \
         "$runner" "$work_dir" \
         > "$arm_dir/output.json" 2>"$arm_dir/stderr.log" || true
 
