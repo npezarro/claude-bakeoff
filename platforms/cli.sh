@@ -26,6 +26,19 @@ if [ -n "$EFFORT" ]; then
     MODEL_ARGS+=(--effort "$EFFORT")
 fi
 
+# An isolated CLAUDE_CONFIG_DIR still carries the account's claude.ai connectors (Gmail, Drive,
+# Calendar, Docs) into a bypass-mode arm: seen 2026-12-23, an arm's ToolSearch for "gmail"
+# returned mcp__claude_ai_Gmail__create_draft and friends. Arms get no MCP servers at all, and
+# no tools that reach outside the box (phone push, cloud triggers, cron, cross-session messages).
+# BAKE_ALLOW_MCP=1 restores the old behaviour; BAKE_DISALLOWED_TOOLS overrides the list.
+SANDBOX_ARGS=()
+if [ -z "${BAKE_ALLOW_MCP:-}" ]; then
+    export ENABLE_CLAUDEAI_MCP_SERVERS=false
+    SANDBOX_ARGS+=(--strict-mcp-config --mcp-config '{"mcpServers":{}}')
+fi
+DISALLOWED="${BAKE_DISALLOWED_TOOLS-PushNotification,RemoteTrigger,CronCreate,CronDelete,SendMessage}"
+[ -n "$DISALLOWED" ] && SANDBOX_ARGS+=(--disallowedTools "$DISALLOWED")
+
 cd "$WORKSPACE_DIR"
 # Bakes run headless in isolated throwaway workspaces: nobody is present to
 # approve tool permissions, so a run without bypass gets crippled (agents can't
@@ -35,6 +48,7 @@ $CLAUDE_BIN --print \
     --max-turns "$MAX_TURNS" \
     --output-format json \
     --dangerously-skip-permissions \
+    "${SANDBOX_ARGS[@]}" \
     "${MODEL_ARGS[@]}" \
     -p "$PROMPT"
 rc=$?
