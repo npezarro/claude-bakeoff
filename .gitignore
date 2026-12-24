@@ -10,11 +10,63 @@ tasks/*
 !tasks/code-review
 !tasks/verify-claims
 
-# Personal voice/profile environments live in the private repo, symlinked in.
-/environments/voice-v1
-/environments/voice-v2
-/environments/linkedin-specific
-/environments/linkedin-warmth
+# Environments are private by default, like tasks/. Private recipes (voice/profile, an owner's
+# standing-guidance stack) live in the private repo and are symlinked in; a new environment is
+# invisible to git until it is deliberately allowlisted below. A pushed branch is not a review
+# buffer here: an auto-merger merges it to master within a minute.
+/environments/*
+!/environments/baseline
+!/environments/buying-adversarial
+!/environments/buying-deepdive
+!/environments/buying-minimal
+!/environments/buying-structured
+!/environments/deal-concise
+!/environments/deal-detailed
+!/environments/deal-personal
+!/environments/deal-skeptic
+!/environments/eng-claude
+!/environments/eng-codex
+!/environments/eng-qwen
+!/environments/eng-qwen-live
+!/environments/experimental
+!/environments/fluff-00-none
+!/environments/fluff-01-concise
+!/environments/fluff-02-specific
+!/environments/fluff-03-general
+!/environments/fluff-04-banlist
+!/environments/fluff-05-budget
+!/environments/fluff-06-hybrid
+!/environments/iterate-baseline
+!/environments/iterate-enhanced
+!/environments/local-30b
+!/environments/local-4b
+!/environments/persona-baseline
+!/environments/persona-experienced
+!/environments/recipe-amber
+!/environments/recipe-fable51
+!/environments/recipe-fable52
+!/environments/recipe-haiku45-base
+!/environments/recipe-haiku45-layer
+!/environments/recipe-haiku45d-base
+!/environments/recipe-haiku45d-evid
+!/environments/recipe-haiku45d-layer
+!/environments/recipe-jade
+!/environments/recipe-onyx
+!/environments/recipe-opus5-base
+!/environments/recipe-opus5-layer
+!/environments/recipe-opus5-min
+!/environments/recipe-opus5-review
+!/environments/recipe-opus55
+!/environments/recipe-opus55-final
+!/environments/recipe-opus55-final2
+!/environments/recipe-opus56
+!/environments/recipe-slate
+!/environments/recipe-sonnet5-base
+!/environments/recipe-sonnet5-evid
+!/environments/recipe-sonnet5-layer
+!/environments/recipe-sonnet5-v4
+!/environments/recipe-topaz
+!/environments/recipe-topaz2
 *.log
 .env
 .env.local
