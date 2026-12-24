@@ -91,7 +91,9 @@ done < <(find "$RUN_DIR/arms" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | s
 
 cp "$MAP" "$RUN_DIR/blind-map-cap.tsv"   # legacy filename: last judge wins, as before
 
-PROMPT_FILE="$RUN_DIR/judge-cap-prompt.txt"
+# Per-TAG like the map: two judges run concurrently on one bake would otherwise overwrite each
+# other's shuffled prompt and each decode a prompt built from the other's shuffle.
+PROMPT_FILE="$RUN_DIR/judge-cap-prompt-$TAG.txt"
 {
     cat <<EOF
 You are an impartial, expert software-engineering judge ranking $i AI-agent responses to the
@@ -165,13 +167,16 @@ else
     log_error "NOT ISOLATED: the judge will also read the host's guidance."
 fi
 
+# The isolated config still loads the account's claude.ai connectors; a judge needs none.
+[ -n "${BAKE_ALLOW_MCP:-}" ] || export ENABLE_CLAUDEAI_MCP_SERVERS=false
+
 log_info "Capability-judging $RUN_ID with $JUDGE_MODEL ($i arms, blind, tag=$TAG)"
 
 RAW="$EVAL_DIR/$RUN_ID.cap-$TAG.raw.txt"
 # Pipe the prompt on stdin, not via -p "$(...)": a prompt over ~128KB (Linux MAX_ARG_STRLEN)
 # passed as a single argv string dies with "Argument list too long". Tasks that produce
 # workspaces (multi-file-impl) blow past that. stdin has no such limit. (evaluate.sh does this.)
-claude --print --model "$JUDGE_MODEL" --max-turns 3 --dangerously-skip-permissions \
+claude --print --model "$JUDGE_MODEL" --max-turns "${JUDGE_MAX_TURNS:-3}" --dangerously-skip-permissions \
     < "$PROMPT_FILE" > "$RAW" 2>"$EVAL_DIR/$RUN_ID.cap-$TAG.stderr.log" || true
 
 JSON="$EVAL_DIR/$RUN_ID.cap-$TAG.json"

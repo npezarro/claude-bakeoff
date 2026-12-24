@@ -31,6 +31,12 @@ isolated_config_dir() {
     local src="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
     local dir
     dir="$(mktemp -d "${TMPDIR:-/tmp}/bakeoff-cfg-XXXXXX")"
+    # A setup-token in the env wins, and no refresh token is copied. Refresh tokens are
+    # single-use, and a host refresh revokes the access token it replaces, so a copied
+    # .credentials.json dies (or kills the host chain) when a long bake crosses a refresh.
+    if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+        echo "$dir"; return 0
+    fi
     if [ -f "$src/.credentials.json" ]; then
         cp "$src/.credentials.json" "$dir/.credentials.json"
         chmod 600 "$dir/.credentials.json"
