@@ -52,11 +52,43 @@ N_CRITERIA="$(printf '%s\n' "$CRITERIA" | grep -c '[^[:space:]]' || true)"
 [ "$N_CRITERIA" -gt 0 ] || { log_error "Task '$TASK' has no eval_criteria; nothing to judge against."; exit 1; }
 
 # Dump the files an arm produced, capped and junk-excluded (same shape as evaluate.sh).
+# JUDGE_DUMP=changed (for tasks seeded with a whole repo): show only what the arm changed relative
+# to the task's seed workspace, new files in full and modified ones as a unified diff, plus the
+# list of deleted seed files. The default (full) dump of a repo snapshot is the first 150 KB of
+# untouched files, so the judge never sees the change it is grading.
+dump_changed() {
+    local dir="$1" seed="$ARENA_ROOT/tasks/$TASK/workspace" out
+    out="$(set +o pipefail; {
+        (cd "$dir" && find . -type f ! -name CLAUDE.md ! -path '*/node_modules/*' ! -path '*/.git/*' \
+            ! -path '*__pycache__*' -size -400k | sort) | while IFS= read -r f; do
+            f="${f#./}"
+            if [ -f "$seed/$f" ]; then
+                cmp -s "$seed/$f" "$dir/$f" && continue
+                echo "--- MODIFIED $f (diff vs seed) ---"; diff -u "$seed/$f" "$dir/$f" | head -c 12000; echo
+            elif [ -s "$dir/$f" ] && ! grep -Iq . "$dir/$f"; then
+                echo "--- NEW $f (binary, skipped) ---"
+            else
+                echo "--- NEW $f ---"; head -c 6000 "$dir/$f"; echo
+            fi
+        done
+        (cd "$seed" && find . -type f | sort) | while IFS= read -r f; do
+            [ -e "$dir/${f#./}" ] || echo "--- DELETED ${f#./} ---"
+        done
+    } 2>/dev/null | head -c 150000)"
+    [ -n "$out" ] && printf '%s' "$out" || echo "(no changes to the seed workspace)"
+}
+
 dump_workspace() {
     local dir="$1"
     [ -d "$dir" ] || { echo "(no workspace)"; return; }
+    if [ "${JUDGE_DUMP:-full}" = changed ] && [ -d "$ARENA_ROOT/tasks/$TASK/workspace" ]; then
+        dump_changed "$dir"; return
+    fi
     local out
-    out="$(find "$dir" -type f ! -name 'CLAUDE.md' \
+    # pipefail off inside: when the dump passes the 150 KB cap, head closes the pipe, the loop gets
+    # SIGPIPE, and under the script's `set -euo pipefail` that killed the judge before it ever ran
+    # (seen 2026-12-23: both judges "failed" on a code-review bake whose workspace was large).
+    out="$(set +o pipefail; find "$dir" -type f ! -name 'CLAUDE.md' \
         ! -path '*node_modules*' ! -path '*/.git/*' ! -path '*__pycache__*' \
         ! -name '*.db' ! -name '*.sqlite*' ! -name '*.lock' ! -name 'package-lock.json' \
         ! -name '*.png' ! -name '*.jpg' ! -name '*.gif' \
@@ -68,7 +100,7 @@ dump_workspace() {
             head -c 5000 "$f"
             if [ "$(wc -c < "$f")" -gt 5000 ]; then echo; echo "... [truncated at 5KB]"; fi
             echo
-    done | head -c 150000)"
+    done 2>/dev/null | head -c 150000)"
     [ -n "$out" ] && printf '%s' "$out" || echo "(no files produced)"
 }
 

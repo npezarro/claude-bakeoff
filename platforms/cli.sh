@@ -18,6 +18,12 @@ PROMPT="${BAKE_PROMPT:?BAKE_PROMPT is required}"
 MODEL="${BAKE_MODEL:-}"
 EFFORT="${BAKE_EFFORT:-}"
 
+# Sandboxed arm: run as an unprivileged user that cannot read the operator's home (private repos,
+# memory, the task's answer key). bake-n.sh sets BAKE_SANDBOX_USER per arm when BAKE_SANDBOX=1.
+if [ -n "${BAKE_SANDBOX_USER:-}" ]; then
+    exec "$(dirname "$(readlink -f "$0")")/../bin/sandbox-arm.sh" "$WORKSPACE_DIR"
+fi
+
 MODEL_ARGS=()
 if [ -n "$MODEL" ]; then
     MODEL_ARGS=(--model "$MODEL")

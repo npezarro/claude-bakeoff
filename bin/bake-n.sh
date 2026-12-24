@@ -142,8 +142,18 @@ run_arm() {
     fi
 }
 
+# BAKE_SANDBOX=1: each arm runs as its own unprivileged user (bin/sandbox-setup.sh), so it can
+# read neither the operator's files nor the other arm's workspace. Slots cycle over
+# BAKE_SANDBOX_USERS in arm order.
+read -r -a SANDBOX_USERS <<< "${BAKE_SANDBOX_USERS:-bakearm1 bakearm2}"
 running=0
+slot=0
 for env_name in "${ENVS[@]}"; do
+    if [ "${BAKE_SANDBOX:-}" = 1 ]; then
+        export BAKE_SANDBOX_USER="${SANDBOX_USERS[$((slot % ${#SANDBOX_USERS[@]}))]}"
+        log_info "[$env_name] sandboxed as $BAKE_SANDBOX_USER"
+    fi
+    slot=$((slot + 1))
     run_arm "$env_name" &
     running=$((running + 1))
     if [ "$running" -ge "$JOBS" ]; then wait -n; running=$((running - 1)); fi
