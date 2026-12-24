@@ -76,3 +76,7 @@ The 2026-08-18 decision to retire parity layer v4 on Opus 5 (and to prefer the l
 
 ## `bake-n.sh` now distinguishes a CLI error result from a real (short) answer
 `bin/bake-n.sh` `run_arm()` previously only treated an empty `response.txt` as a failed arm. It now also checks `output.json` for `.is_error == true` (CLI can finish with subtype "success" but `is_error: true` and an error string as the `.result`, e.g. "OAuth session expired and could not be refreshed" mid-bake) and marks that arm `FAILED` with reason `IS_ERROR` instead of scoring the error text as the arm's answer.
+
+## Sandboxed arms, suite runs, and private environments
+- `BAKE_SANDBOX=1` (runs each arm as an unprivileged user) and `bin/suite.sh` (many tasks and replicates, per-category report): see `docs/claude/sandbox-suite.md`.
+- `environments/*` is default-denied in `.gitignore`, like `tasks/*`: a new environment stays invisible to git until it gets an explicit `!/environments/<name>` allowlist entry. Allowlist only material that is safe to publish.
