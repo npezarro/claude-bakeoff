@@ -80,3 +80,8 @@ The 2026-08-18 decision to retire parity layer v4 on Opus 5 (and to prefer the l
 ## Sandboxed arms, suite runs, and private environments
 - `BAKE_SANDBOX=1` (runs each arm as an unprivileged user) and `bin/suite.sh` (many tasks and replicates, per-category report): see `docs/claude/sandbox-suite.md`.
 - `environments/*` is default-denied in `.gitignore`, like `tasks/*`: a new environment stays invisible to git until it gets an explicit `!/environments/<name>` allowlist entry. Allowlist only material that is safe to publish.
+
+## Pushing a branch publishes it
+- **This repo is public and an auto-merger can merge a pushed branch to `master` within a minute, so a branch is not a review buffer.** Read `git diff --staged` for personal or private content before the first push of any branch, not before the merge. Removing a file later does not unpublish it; it stays in git history.
+- **Secret scans do not catch personal source material.** A recipe copied from someone's own standing instructions, a voice sample, or real arm output contains no key or token, so read the content itself, including anything pasted into `docs/`, `context.md` or a commit message.
+- **Never stage `suite-runs/`.** `bin/suite.sh` writes per-item logs and reports there and, unlike `runs/` and `evaluations/`, it is not in `.gitignore`. Stage files by name instead of `git add -A` after a suite run.
