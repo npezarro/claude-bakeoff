@@ -67,7 +67,7 @@ memwait() {
 }
 
 grader_cmd() { grep -E '^grader_cmd:' "tasks/$1/task.yaml" 2>/dev/null | sed 's/^grader_cmd: *//' || true; }
-judged() { local j; for j in $JUDGES; do [ -s "evaluations/$1.cap-${j#*:}.json" ] || return 1; done; }
+judged() { local j; for j in $JUDGES; do valid_verdict "evaluations/$1.cap-${j#*:}.json" || return 1; done; }
 graded() { [ ! -d "tasks/$2/grader" ] || [ -s "evaluations/$1.grade.json" ]; }
 baked() { local a; for a in "${ENVS[@]}"; do [ -s "runs/$1/arms/$a/response.txt" ] || return 1; done; }
 infra_fail() {
@@ -80,10 +80,13 @@ infra_fail() {
     return 1
 }
 
+valid_verdict() { [ -s "$1" ] && jq -e '.arms | length > 0' "$1" >/dev/null 2>&1; }
 judge_one() {  # id model tag
-    local t
-    for t in 3 3 8; do
-        [ -s "evaluations/$1.cap-$3.json" ] && return 0
+    local t f="evaluations/$1.cap-$3.json"
+    for t in 3 8 20; do
+        # A truncated verdict is non-empty: checking only -s counted it as done (seen 2026-12-27).
+        valid_verdict "$f" && return 0
+        rm -f "$f"
         JUDGE_MAX_TURNS=$t ./bin/judge-cap.sh "$1" "$2" --tag "$3" >> "$RAW/logs/judge-$1-$3.log" 2>&1 && return 0
         say "JUDGE RETRY $1 $3 (max_turns $t)"
     done
